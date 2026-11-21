@@ -1,34 +1,44 @@
 # Project: analyze-text
 
-## Strict Boundaries (Non-Negotiable)
+Real-time copywriting and tone diagnostics web app. Deterministic heuristics run in pure TypeScript; ML classifications run off the main thread in Web Workers.
+
+## Strict Boundaries
 
 - **Git:** NEVER run `git commit`, `git push`, `git amend`, `git reset`, or stage files. Read-only commands (`git status`, `git diff`, `git log`) are allowed. The human handles all commits.
-- **Dependencies:** NEVER install, update, or remove packages (`npm install`, `pnpm`, `yarn`, `brew`, etc.). Only use libraries already present in `package.json`. If a new package is needed, stop and ask for explicit permission first.
+- **Dependencies:** NEVER install, update, or remove packages (`npm install`, `pnpm`, `yarn`, `brew`, etc.). Only use the packages listed below. If another library is better suited, stop, propose it, and wait for the human to install it and confirm.
+- **No One-Shotting (User-Guided):** Use `docs/ROADMAP.md` as the feature and implementation reference, but only execute the specific roadmap step or ad-hoc task explicitly requested by the user. Never one-shot the entire roadmap, combine multiple unrequested steps, or pre-build future logic/UI. Stop after completing the requested task and wait for the user's next instruction.
+- **Minimal Scope:** Only create or modify files required for the requested task. Do not touch unrelated files or refactor outside the current scope.
 
-## Tech Stack
+## Tech Stack & Allowed Packages
 
-- **Build Tool:** Vite (`vite.config.ts`)
-- **Framework:** React + TypeScript (strict mode via `tsconfig.app.json`)
-- **Styling:** Tailwind CSS v4 (`src/index.css`)
-- **Linter & Formatter:** Biome (`biome.json`, run `npx biome check --write .`)
+- **Runtime & UI:** `react` (`^19.3.1`), `react-dom` (`^19.3.1`), `typescript` (`~7.0.2`, strict mode via `tsconfig.app.json`)
+- **Rich Text Editor:** `@tiptap/react` (`^3.35.0`), `@tiptap/pm` (`^3.35.0`), `@tiptap/starter-kit` (`^3.35.0`)
+- **State Management:** `zustand` (`^5.1.0`)
+- **Client-Side ML:** `@huggingface/transformers` (`^4.3.2`)
+- **Styling:** `tailwindcss` (`^4.3.5`), `@tailwindcss/vite` (`^4.3.5`, entry at `src/index.css`)
+- **Build, Test & Lint:** `vite` (`^8.3.6`), `@vitejs/plugin-react` (`^6.1.2`), `vitest` (`^5.1.1`), `@testing-library/react` (`^16.3.3`), `jsdom` (`^31.0.1`), `@biomejs/biome` (`^2.6.8`)
 
-## Architecture & Isolation Rules
+## Architecture
 
-Keep a strict one-way dependency flow (`features` -> `store`/`services`/`workers` -> `engine`) so heavy analysis runs off the main thread without runtime crashes:
+Enforce a strict one-way dependency flow (`features` -> `store`/`services`/`workers` -> `engine`):
 
-- `src/engine/`: Pure TypeScript text-analysis functions. **NO React, NO DOM (`window`/`document`), NO side effects** — must stay runtime-agnostic so both UI and Web Workers can import it.
-- `src/workers/`: Web Workers for background text processing. **NO React, NO DOM/`window` access** (breaks worker threads). Only import pure logic from `src/engine/` and communicate via `postMessage`.
-- `src/services/`: File handling, parsing, and persistence helpers. Pure TypeScript only (no React components/JSX).
-- `src/store/`: Client state management (no JSX/UI rendering).
-- `src/features/`: Feature-scoped React UI components and hooks.
-- `src/App.tsx`: Root layout and top-level component wiring.
+- `src/engine/`: Pure TypeScript analysis functions. **NO React, NO DOM (`window`/`document`), NO side effects** — runtime-agnostic for both UI and Web Workers.
+- `src/workers/`: Web Workers running `@huggingface/transformers` and background processing via `postMessage`. **NO React, NO DOM/`window` access.** Import pure logic only from `src/engine/`.
+- `src/services/`: Pure TypeScript helpers (file handling, parsing, persistence; no React/JSX).
+- `src/store/`: Zustand client state stores (no JSX/UI).
+- `src/features/`: Feature-scoped React UI components and hooks (including TipTap editor).
+- `src/App.tsx`: Root layout and top-level wiring.
 - `src/main.tsx`: React DOM entry point.
-- `src/index.css`: Tailwind CSS entry point and global styles.
-- `public/`: Static unbundled assets served at root (`/`).
+- `src/index.css`: Tailwind CSS entry point.
+- `public/`: Static unbundled assets served at `/`.
 
-## Coding Conventions
+## Coding & Testing
 
-- Use TypeScript interfaces/types for all function inputs and outputs; avoid `any`.
+- Define explicit TypeScript interfaces/types for all function inputs and outputs; never use `any`.
 - Keep analysis logic pure and unit-testable inside `src/engine/`.
 - Use Tailwind utility classes directly; avoid custom CSS unless required.
-- Run `npx biome check --write .` before finishing edits.
+- **Vitest Suite (co-located `*.test.ts` / `*.test.tsx`):** Write concise, high-signal tests for every task (no bloated fixtures):
+  - `src/engine/*.test.ts`: Standard inputs, boundary thresholds, and edge cases (empty string, whitespace, punctuation/numbers, casing, zero-denominator cases).
+  - `src/workers/*.test.ts`: `postMessage` request/response contracts, heuristic + ML fusion, and fallback on empty/malformed input.
+  - `src/features/*.test.tsx` & `src/App.test.tsx`: Add `// @vitest-environment jsdom` on line 1; test core rendering, user interactions, and layout wiring.
+- **Exit Gate:** Run `npx vitest run` and `npm run check` (`biome check --write .`), confirm both pass, summarize changes concisely, and wait for user approval.
