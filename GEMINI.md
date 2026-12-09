@@ -1,6 +1,6 @@
 # Project: analyze-text
 
-Real-time copywriting and tone diagnostics web app. Deterministic heuristics run in pure TypeScript; ML classifications run off the main thread in Web Workers.
+Real-time copywriting and tone diagnostics web app supporting **English (`en`)** and **Turkish (`tr`)** copy inputs (UI and documentation remain in English). Deterministic heuristics run in pure TypeScript; ML classifications run off the main thread in Web Workers.
 
 ## Strict Boundaries
 
@@ -22,11 +22,11 @@ Real-time copywriting and tone diagnostics web app. Deterministic heuristics run
 
 Enforce a strict one-way dependency flow (`features` -> `store`/`services`/`workers` -> `engine`):
 
-- `src/engine/`: Pure TypeScript analysis functions. **NO React, NO DOM (`window`/`document`), NO side effects** — runtime-agnostic for both UI and Web Workers.
-- `src/workers/`: Web Workers running `@huggingface/transformers` and background processing via `postMessage`. **NO React, NO DOM/`window` access.** Import pure logic only from `src/engine/`.
-- `src/services/`: Pure TypeScript helpers (file handling, parsing, persistence; no React/JSX).
+- `src/engine/`: Pure TypeScript analysis functions supporting both English and Turkish text. **NO React, NO DOM (`window`/`document`), NO side effects** — runtime-agnostic for both UI and Web Workers. Always use Unicode-aware word boundaries (`\p{L}` / `\p{N}` with `/u`) rather than ASCII `\b` so Turkish characters (`ı, ğ, ü, ş, ö, ç`) are handled accurately.
+- `src/workers/`: Web Workers running `@huggingface/transformers` (`env.allowLocalModels = false`, `env.useBrowserCache = true`) via a single shared quantized multilingual NLI model (`Xenova/mDeBERTa-v3-base-xnli`, `dtype: 'q8'`), sequential pipeline execution (`7 → 8 → 9 → 10`) emitting incremental results, monotonic `requestId` cancellation, and per-sentence caching. **NO React, NO DOM/`window` access.** Import pure logic only from `src/engine/`.
+- `src/services/`: Pure TypeScript helpers (typed worker client bridge, debouncing, persistence; no React/JSX).
 - `src/store/`: Zustand client state stores (no JSX/UI).
-- `src/features/`: Feature-scoped React UI components and hooks (including TipTap editor).
+- `src/features/`: Feature-scoped React UI components and hooks (including TipTap editor extracting text with `{ blockSeparator: '\n\n' }`).
 - `src/App.tsx`: Root layout and top-level wiring.
 - `src/main.tsx`: React DOM entry point.
 - `src/index.css`: Tailwind CSS entry point.
@@ -38,7 +38,7 @@ Enforce a strict one-way dependency flow (`features` -> `store`/`services`/`work
 - Keep analysis logic pure and unit-testable inside `src/engine/`.
 - Use Tailwind utility classes directly; avoid custom CSS unless required.
 - **Vitest Suite (co-located `*.test.ts` / `*.test.tsx`):** Write concise, high-signal tests for every task (no bloated fixtures):
-  - `src/engine/*.test.ts`: Standard inputs, boundary thresholds, and edge cases (empty string, whitespace, punctuation/numbers, casing, zero-denominator cases).
-  - `src/workers/*.test.ts`: `postMessage` request/response contracts, heuristic + ML fusion, and fallback on empty/malformed input.
+  - `src/engine/*.test.ts`: Standard English and Turkish inputs (including Turkish diacritics `ı, ğ, ü, ş, ö, ç` and `İ/i` casing), boundary thresholds, and edge cases (empty string, whitespace, punctuation/numbers, zero-denominator cases).
+  - `src/workers/*.test.ts`: `postMessage` request/response contracts, stale `requestId` cancellation, heuristic + ML fusion, and fallback on empty/malformed/offline input.
   - `src/features/*.test.tsx` & `src/App.test.tsx`: Add `// @vitest-environment jsdom` on line 1; test core rendering, user interactions, and layout wiring.
 - **Exit Gate:** Run `npx vitest run` and `npm run check` (`biome check --write .`), confirm both pass, summarize changes concisely, and wait for user approval.
