@@ -6,7 +6,7 @@ Real-time copywriting and tone diagnostics web app supporting **English (`en`)**
 
 - **Git:** NEVER run `git commit`, `git push`, `git amend`, `git reset`, or stage files. Read-only commands (`git status`, `git diff`, `git log`) are allowed. The human handles all commits.
 - **Dependencies:** NEVER install, update, or remove packages (`npm install`, `pnpm`, `yarn`, `brew`, etc.). Only use the packages listed below. If another library is better suited, stop, propose it, and wait for the human to install it and confirm.
-- **No One-Shotting (User-Guided):** Use `docs/ROADMAP.md` as the feature and implementation reference, but only execute the specific roadmap step or ad-hoc task explicitly requested by the user. Never one-shot the entire roadmap, combine multiple unrequested steps, or pre-build future logic/UI. Stop after completing the requested task and wait for the user's next instruction.
+- **No One-Shotting (User-Guided):** Use `docs/ROADMAP.md` (and any matching `.agents/skills/step-*/SKILL.md` guide) as the feature and implementation reference, but only execute the specific roadmap step or ad-hoc task explicitly requested by the user. Never one-shot the entire roadmap, combine multiple unrequested steps, or pre-build future logic/UI. Stop after completing the requested task and wait for the user's next instruction.
 - **Minimal Scope:** Only create or modify files required for the requested task. Do not touch unrelated files or refactor outside the current scope.
 
 ## Tech Stack & Allowed Packages
@@ -31,6 +31,15 @@ Enforce a strict one-way dependency flow (`features` -> `store`/`services`/`work
 - `src/main.tsx`: React DOM entry point.
 - `src/index.css`: Tailwind CSS entry point.
 - `public/`: Static unbundled assets served at `/`.
+
+## UI Layout & Theming
+
+- **Top Header:** Project title (`analyze-text`) and concise subtitle (plus theme toggle).
+- **Split Middle Workspace:** Divided down the middle into two sections:
+  - **Left Section (Copy Editor):** Top bar with **Reading Time** on the left and the **Target Tone Profile** dropdown (`Casual`, `Corporate`, `Sales`, `Technical`) on the right, sitting directly above the TipTap copy editor.
+  - **Right Section (Parameters):** Uniform grid where the **7 Copy Metrics** occupy equal space, with the primary **Tone** alignment panel placed at the **bottom** spanning the full horizontal width of the right section.
+- **Bottom Footer:** Pinned disclaimer stating automated heuristic/ML scores are predictions—not guarantees—and the user is solely responsible for the copy they publish or send.
+- **Two Themes (`light` & `dark`), 4-Color Palette:** Every UI surface, border, text style, and accent across both themes must be derived **exclusively** from **dark purple**, **white**, **black**, and **orange** (varying their usage ratios—and opacity/alpha mixes of only those four colors—between Light and Dark modes without introducing any outside hues).
 
 ## Coding & Testing
 

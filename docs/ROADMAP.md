@@ -4,15 +4,17 @@ Real-time copywriting and tone diagnostics supporting **English (`en`)** and **T
 
 - [ ] **1. Base UI Shell, Header, Copy Editor & Bottom Disclaimer**
   - **Config Check (`package.json`, `tsconfig.app.json`, `vite.config.ts`):** Verify TypeScript strict settings and Vite ES worker bundling (`worker: { format: 'es' }`) before building.
-  - **Header (`src/App.tsx`, `src/features/`):** Project title (`analyze-text`) and concise subtitle describing its purpose (real-time copywriting and tone diagnostics).
-  - **Editor & Controls (`src/features/`, `src/store/`):** TipTap rich-text copy editor (supporting drag-and-drop text import) and a **Target Tone Profile** selector (`Casual`, `Corporate`, `Sales`, `Technical`) backed by Zustand. Extract plain text with explicit paragraph breaks (`editor.getText({ blockSeparator: '\n\n' })`) and debounce store updates (~80 ms) so typing stays responsive and paragraphs never concatenate without whitespace.
-  - **Results Container (`src/features/`):** Layout displaying empty/placeholder states (no analysis logic yet), visually separating a dedicated **Tone Alignment** panel (paired with the selected profile) from the grid/list of the remaining **7 Copy Metrics**.
-  - **Footer Bar (`src/App.tsx`, `src/features/`):** Pinned to the bottom with a reserved bottom-left slot for reading time and a disclaimer stating that scores/classifications are automated heuristic/ML predictions—not guarantees—and the user is solely responsible for the copy they publish or send.
+  - **Theming & Palette (`src/index.css`, `src/store/`, `src/features/`):** Support **Light** and **Dark** themes built exclusively from **dark purple**, **white**, **black**, and **orange** by varying their usage rates between modes (plus a light/dark toggle in the header).
+  - **Header (`src/App.tsx`, `src/features/`):** Project title (`analyze-text`) on top, concise subtitle describing its purpose (real-time copywriting and tone diagnostics), and theme toggle.
+  - **Middle Split Layout (`src/App.tsx`, `src/features/`):** Two side-by-side sections separated down the middle:
+    - **Left — Editor & Controls (`src/features/`, `src/store/`):** A top bar above the editor containing a **Reading Time** slot on the left and a **Target Tone Profile** dropdown (`Casual`, `Corporate`, `Sales`, `Technical`) on the right, backed by Zustand. Below it sits the TipTap rich-text copy editor (supporting drag-and-drop text import), extracting plain text with explicit paragraph breaks (`editor.getText({ blockSeparator: '\n\n' })`) and debouncing store updates (~80 ms) so typing stays responsive and paragraphs never concatenate without whitespace.
+    - **Right — Parameters (`src/features/`):** Empty/placeholder states only (no analysis logic yet). The **7 Copy Metrics** cover equal space in a uniform layout, while the **Tone Alignment** panel sits at the **bottom** spanning the **full horizontal width** of the right section as the main focus.
+  - **Footer Bar (`src/App.tsx`, `src/features/`):** Pinned to the bottom with a disclaimer stating that scores/classifications are automated heuristic/ML predictions—not guarantees—and the user is solely responsible for the copy they publish or send.
 
-- [ ] **2. Estimated Reading Time & Shared Text Helpers (Bottom-Left)**
+- [ ] **2. Estimated Reading Time & Shared Text Helpers (Editor Top-Left)**
   - **Definition:** Estimates reading duration at ~200–225 WPM to gauge pacing, and establishes shared bilingual tokenization/language helpers in `src/engine/`.
   - **Logic (`src/engine/`):** Pure functions using Unicode-aware word boundaries (`\p{L}` / `\p{N}` with `/u` flag so Turkish characters `ı, ğ, ü, ş, ö, ç` are never split by ASCII `\b`), lightweight `en` | `tr` language detection, and sentence splitting that treats `\n\n` paragraph breaks as boundaries while respecting `en`/`tr` abbreviations (`Mr.`, `Dr.`, `Av.`, `vb.`, `bkz.`) and decimals. Return `0` minutes when empty/whitespace (`< 1 min` or `1 min` display for short snippets).
-  - **UI (`src/features/`, `src/App.tsx`):** Render reading time pinned to the bottom-left footer slot.
+  - **UI (`src/features/`, `src/App.tsx`):** Render reading time in the top-left bar above the text editor.
 
 - [ ] **3. Ego Ratio (`Dict`)**
   - **Definition:** Measures reader-centricity vs. self-focus by comparing sender pronouns—singular and plural (`I`, `me`, `my`, `mine`, `myself`, `we`, `our`, `ours`, `us`, `ourselves` / `ben`, `biz`, `benim`, `bizim`, `bana`, `bize`)—against reader pronouns (`you`, `your`, `yours`, `yourself`, `yourselves` / `sen`, `siz`, `senin`, `sizin`, `sana`, `size`), weighted heavier in the opening 2–3 sentences.
