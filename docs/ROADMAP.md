@@ -59,3 +59,8 @@ Real-time, 100% client-side copywriting and tone diagnostics supporting **Englis
 - [ ] **11. Inline Hover Highlights (Editor Decorations)**
   - **Definition:** Highlights flagged phrases directly inside the copy editor and explains why each span was marked on mouse hover.
   - **Logic & UI (`src/features/`):** Map match character offsets returned by Steps 3–7 into view-only TipTap `Decoration.inline` spans (without mutating document content) with plain-text hover tooltips (no raw HTML injection) displaying the metric name and reason.
+
+- [ ] **12. Final Build, Portfolio README & GitHub Pages Deployment**
+  - **Definition:** Publishes the finished static client-side app to GitHub Pages (`https://mukumbasar.github.io/analyze-text/`) as a live portfolio piece.
+  - **Config & Workflow (`vite.config.ts`, `.github/workflows/deploy.yml`, `README.md`):** Confirm `base: '/analyze-text/'` in `vite.config.ts` (or `'/'` for a custom domain), add `.github/workflows/deploy.yml` (using `workflow_dispatch` for manual deploys—or `push` on `main`—running `npm ci`, `npm run typecheck`, `npx vitest run`, and `npm run build`, then uploading `./dist` via official GitHub Pages Actions), and write a concise portfolio `README.md` with features, architecture, and live URL.
+  - **Release Check (GitHub Settings & Live Smoke Test):** Confirm repo visibility is **Public**, set **Settings → Pages → Source** to **GitHub Actions**, trigger the workflow, and verify the live site loads the quantized NLI worker/WASM and runs full `en`/`tr` diagnostics without console or asset 404 errors.
