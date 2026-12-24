@@ -2,7 +2,7 @@
 
 Real-time, 100% client-side copywriting and tone diagnostics supporting **English (`en`)** and **Turkish (`tr`)** copy inputs (UI and docs remain in English; user copy never leaves the browser). Deterministic (`Dict` / `JS + Dict`) parameters go first in `src/engine/`, returning match character offsets alongside metrics to power inline highlights later. ML parameters (`Steps 7–10`) share **one quantized multilingual NLI worker** (`onnx-community/multilingual-MiniLMv2-L6-mnli-xnli-ONNX`, `device: 'wasm'`, `dtype: 'q8'`, `env.allowLocalModels = false`, `env.useBrowserCache = true`) off the main thread in `src/workers/`, eagerly initialized on app mount behind a full-screen loading screen (`downloading` with progress → `ready` | `error` with retry; introduced in Step 7). Analysis runs debounced (~1 s after typing stops) with monotonic `requestId` cancellation and sequential execution (**7 → 8 → 9 → 10**) emitting incremental results as each step completes. All 7 copy metrics (`Steps 3–9`) feed into **Step 10 (Tone)**, which evaluates overall alignment using a distinct scoring formula and signal weighting for each selected **Target Tone Profile**—recomputing synchronously in `src/engine/` when the profile changes without re-running the worker.
 
-- [ ] **1. Base UI Shell, Header, Copy Editor & Bottom Disclaimer**
+- [x] **1. Base UI Shell, Header, Copy Editor & Bottom Disclaimer**
   - **Config Check (`package.json`, `tsconfig.app.json`, `vite.config.ts`):** Verify `"typecheck": "tsc -b"`, TypeScript strict settings, Vite ES worker bundling (`worker: { format: 'es' }`), and clean dev resolution for `@huggingface/transformers` before building.
   - **Theming & Palette (`src/index.css`, `src/store/`, `src/features/`):** Support **Light** and **Dark** themes built exclusively from **dark purple**, **white**, **black**, and **orange** by varying their usage rates between modes (plus a light/dark toggle in the header).
   - **Header (`src/App.tsx`, `src/features/`):** Project title (`analyze-text`) on top, concise subtitle describing its purpose (real-time copywriting and tone diagnostics), and theme toggle.
@@ -11,20 +11,36 @@ Real-time, 100% client-side copywriting and tone diagnostics supporting **Englis
     - **Right — Parameters (`src/features/`):** Empty/placeholder states only (no analysis logic yet). The **7 Copy Metrics** cover equal space in a uniform layout, while the **Tone Alignment** panel sits at the **bottom** spanning the **full horizontal width** of the right section as the main focus.
   - **Footer Bar (`src/App.tsx`, `src/features/`):** Pinned to the bottom with a disclaimer stating that scores/classifications are automated heuristic/ML predictions—not guarantees—and the user is solely responsible for the copy they publish or send.
 
-- [ ] **2. Estimated Reading Time & Shared Text Helpers (Editor Top-Left)**
+- [x] **2. Estimated Reading Time & Shared Text Helpers (Editor Top-Left)**
   - **Definition:** Estimates reading duration at ~200–225 WPM to gauge pacing, and establishes shared bilingual tokenization/language helpers in `src/engine/`.
   - **Logic (`src/engine/`):** Pure functions using Unicode-aware word boundaries (`\p{L}` / `\p{N}` with `/u` flag so Turkish characters `ı, ğ, ü, ş, ö, ç` are never split by ASCII `\b`), lightweight `en` | `tr` language detection (Turkish diacritics plus a short stopword tie-breaker such as `ve`, `bir`, `bu`, `için`, `ile`, `ama`, `çok`), and sentence splitting that treats `\n\n` paragraph breaks as boundaries while respecting `en`/`tr` abbreviations (`Mr.`, `Dr.`, `Av.`, `vb.`, `bkz.`) and decimals. Return `0` minutes when empty/whitespace (`< 1 min` or `1 min` display for short snippets).
   - **UI (`src/features/`, `src/App.tsx`):** Render reading time in the top-left bar above the text editor.
 
-- [ ] **3. Ego Ratio (`Dict`)**
-  - **Definition:** Measures reader-centricity vs. self-focus by comparing sender pronouns—singular and plural (`I`, `me`, `my`, `mine`, `myself`, `we`, `our`, `ours`, `us`, `ourselves` / `ben`, `biz`, `benim`, `bizim`, `bana`, `bize`)—against reader pronouns (`you`, `your`, `yours`, `yourself`, `yourselves` / `sen`, `siz`, `senin`, `sizin`, `sana`, `size`), weighted heavier in the opening 2–3 sentences.
-  - **Logic (`src/engine/`):** Case-insensitive Unicode word-boundary matching (`toLocaleLowerCase('tr')` when `tr` is detected) plus compact Turkish person endings (`-yorum`/`-yoruz`, `-sınız`/`-siniz`, `-ınız`/`-iniz`) to handle pro-drop copy, with opening-sentence weighting; return match character offsets and handle zero-pronoun/one-sided cases without `NaN` or division-by-zero errors.
-  - **UI (`src/features/`):** Stacked card: verdict (`You-led`, `Balanced`, `We-heavy`, `No pronouns`) over stat (`1:4 I/We:You`).
+- [x] **3. Ego Ratio (`Dict`)**
+  - **Definition:** Measures reader-centricity vs. self-focus by comparing sender pronouns (singular & plural) against reader pronouns across `en` and `tr`, weighting the opening 2–3 sentences more heavily.
+  - **Logic (`src/engine/`):**
+    - Reuse Step 2's language detection (`en` | `tr`), sentence splitter, and Unicode word boundaries (`\p{L}` with `/u` flag, `toLocaleLowerCase('tr')` when `tr` is detected; contractions like `I'm`, `we're`, `you're` match naturally at the apostrophe boundary).
+    - **Sender pronouns:**
+      - `en`: `I`, `me`, `my`, `mine`, `myself`, `we`, `us`, `our`, `ours`, `ourselves`
+      - `tr`: `ben`, `beni`, `bana`, `bende`, `benden`, `benim`, `kendim`, `kendimi`, `kendime`, `kendimde`, `kendimden`, `kendimin`, `biz`, `bizi`, `bize`, `bizde`, `bizden`, `bizim`, `bizler`, `bizleri`, `bizlere`, `bizlerde`, `bizlerden`, `bizlerin`, `kendimiz`, `kendimizi`, `kendimize`, `kendimizde`, `kendimizden`, `kendimizin`, `kendilerimiz`, `kendilerimizi`, `kendilerimize`, `kendilerimizde`, `kendilerimizden`, `kendilerimizin`
+    - **Reader pronouns:**
+      - `en`: `you`, `your`, `yours`, `yourself`, `yourselves`
+      - `tr`: `sen`, `seni`, `sana`, `sende`, `senden`, `senin`, `kendin`, `kendini`, `kendine`, `kendinde`, `kendinden`, `kendinin`, `siz`, `sizi`, `size`, `sizde`, `sizden`, `sizin`, `sizler`, `sizleri`, `sizlere`, `sizlerde`, `sizlerden`, `sizlerin`, `kendiniz`, `kendinizi`, `kendinize`, `kendinizde`, `kendinizden`, `kendinizin`, `kendileriniz`, `kendilerinizi`, `kendilerinize`, `kendilerinizde`, `kendilerinizden`, `kendilerinizin`
+    - **Turkish pro-drop verb endings (avoiding double-counting words already matched as pronouns):** 1st-person (`-yorum`, `-yoruz` with vowel harmony: `-iyorum/-ıyorum/-uyorum/-üyorum`, `-iyoruz/-ıyoruz/-uyoruz/-üyoruz`) and 2nd-person (`-sınız/-siniz/-sunuz/-sünüz`, `-ınız/-iniz/-unuz/-ünüz`).
+    - **Weighting & thresholds (keep as named constants):** Opening 2–3 sentences weighted higher (e.g., `1.5×`). Determine verdict (`You-led`, `Balanced`, `I-heavy`, `We-heavy`, `No pronouns`) from the weighted ratio, distinguishing singular (`I`/`ben`) vs. plural (`we`/`biz`) dominance when sender pronouns lead.
+    - **Output & edge cases:** Return raw counts, weighted totals, verdict, and match character offsets (for future editor highlighting). Handle zero-pronoun and one-sided cases safely with no `NaN` or division-by-zero (e.g., `0:4`, `4:0`, `0:0`).
+  - **UI (`src/features/`):** Stacked card showing verdict (`You-led`, `Balanced`, `I-heavy`, `We-heavy`, `No pronouns`) over the ratio stat (e.g., `1:4 I/We:You`).
 
 - [ ] **4. Authority (`Dict`, formerly Hedging)**
-  - **Definition:** Measures conviction by detecting qualifiers and softeners that erode certainty (`maybe`, `might`, `perhaps`, `possibly`, `sort of`, `kind of`, `try to`, `hopefully`, `somewhat`, `a bit`, `arguably`, plus `just` only when followed by a softening verb such as `just wanted`/`just checking`; Turkish: `belki`, `sanırım`, `galiba`, `biraz`, `muhtemelen`, `bir nevi`, `sanki`).
-  - **Logic (`src/engine/`):** Match single- and multi-word weakeners via Unicode word/phrase boundaries, normalized by word count, returning match character offsets.
-  - **UI (`src/features/`):** Stacked card: verdict (`Strong`, `Moderate`, `Weak`) over stat (`0 weakeners`).
+  - **Definition:** Measures conviction by detecting qualifiers, softeners, and hedging phrases that erode certainty across `en` and `tr`.
+  - **Logic (`src/engine/`):**
+    - Reuse Step 2's language detection (`en` | `tr`), word count, and Unicode word/phrase boundaries (`\p{L}` with `/u` flag, `toLocaleLowerCase('tr')` when `tr` is detected).
+    - **Weakeners (match longest multi-word phrases first to avoid overlapping/double-counted spans):**
+      - `en`: `maybe`, `might`, `perhaps`, `possibly`, `arguably`, `hopefully`, `somewhat`, `almost`, `fairly`, `sort of`, `kind of`, `a bit`, `pretty much`, `try to`, `trying to`, `I think`, `I guess`, `I feel like`, `seems like`, `seems to`, `appears to`, plus `just` only when followed by a softening verb (`just wanted`, `just checking`, `just wondering`, `just reaching out`, `just thought`, `just asking`).
+      - `tr`: `belki`, `sanırım`, `galiba`, `biraz`, `muhtemelen`, `bir nevi`, `sanki`, `bence`, `tahminimce`, `kısmen`, `nispeten`, `olabilir`, `sayılır`, `gibi görünüyor`, `görünüşe göre`, `sadece sormak istedim`, `sadece hatırlatmak istedim`, `sadece merak ettim`.
+    - **Scoring & thresholds (keep as named constants):** Normalize weakener count by word count (e.g., per 100 words) to assign verdict (`Strong`, `Moderate`, `Weak`). Handle empty/whitespace copy safely with no `NaN` or division-by-zero (return `0` weakeners).
+    - **Output:** Return raw count, normalized rate, verdict, and match character offsets (for Step 11 inline highlights).
+  - **UI (`src/features/`):** Stacked card: verdict (`Strong`, `Moderate`, `Weak`) over stat (`0 weakeners` / `1 weakener`).
 
 - [ ] **5. Passive Voice (`Dict`)**
   - **Definition:** Identifies passive verb constructions that obscure the actor and slow momentum—in English (`be` auxiliary + optional adverb + regular `-ed` or irregular past participle) and in Turkish (verb-stem passive suffixes `-ıl/-il/-ul/-ül`, `-ın/-in/-un/-ün` followed by tense/mood markers).

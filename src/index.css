@@ -1,1 +1,180 @@
 @import "tailwindcss";
+
+/*
+ * 4-Color Palette System:
+ * Strictly derived from Dark Purple, White, Black, and Orange only.
+ * All surfaces, borders, text hierarchy, and accents use these four base
+ * colors and alpha/color-mix variations thereof with zero outside hues.
+ */
+:root {
+	--palette-white: #ffffff;
+	--palette-black: #000000;
+	--palette-purple: #2b124c;
+	--palette-orange: #f26419;
+
+	/* Light theme: ~70-75% white, ~15-20% black, ~5-10% dark purple, ~3-5% orange */
+	--surface-page: var(--palette-white);
+	--surface-panel: var(--palette-white);
+	--surface-editor: var(--palette-white);
+	--surface-header: color-mix(
+		in srgb,
+		var(--palette-purple) 6%,
+		var(--palette-white)
+	);
+	--surface-subtle: color-mix(
+		in srgb,
+		var(--palette-purple) 4%,
+		var(--palette-white)
+	);
+	--surface-tone: color-mix(
+		in srgb,
+		var(--palette-purple) 9%,
+		var(--palette-white)
+	);
+	--surface-tone-slot: var(--palette-white);
+	--surface-badge: var(--palette-purple);
+	--surface-accent-soft: rgb(242 100 25 / 0.12);
+
+	--ink-primary: var(--palette-black);
+	--ink-secondary: rgb(0 0 0 / 0.72);
+	--ink-muted: rgb(0 0 0 / 0.56);
+	--ink-brand: var(--palette-purple);
+	--ink-on-badge: var(--palette-white);
+	--ink-accent: color-mix(
+		in srgb,
+		var(--palette-orange) 80%,
+		var(--palette-black)
+	);
+	--ink-on-accent: var(--palette-black);
+
+	--border-subtle: rgb(0 0 0 / 0.12);
+	--border-strong: rgb(43 18 76 / 0.28);
+	--border-tone: rgb(43 18 76 / 0.48);
+
+	--accent-solid: var(--palette-orange);
+	--accent-ring: var(--palette-orange);
+
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	/* Dark theme: ~45-55% black, ~25-35% dark purple, ~15-20% white, ~5% orange */
+	--surface-page: var(--palette-black);
+	--surface-panel: color-mix(
+		in srgb,
+		var(--palette-purple) 58%,
+		var(--palette-black)
+	);
+	--surface-editor: var(--palette-black);
+	--surface-header: var(--palette-purple);
+	--surface-subtle: color-mix(
+		in srgb,
+		var(--palette-purple) 44%,
+		var(--palette-black)
+	);
+	--surface-tone: var(--palette-purple);
+	--surface-tone-slot: color-mix(
+		in srgb,
+		var(--palette-black) 48%,
+		var(--palette-purple)
+	);
+	--surface-badge: var(--palette-black);
+	--surface-accent-soft: rgb(242 100 25 / 0.18);
+
+	--ink-primary: var(--palette-white);
+	--ink-secondary: rgb(255 255 255 / 0.82);
+	--ink-muted: rgb(255 255 255 / 0.64);
+	--ink-brand: var(--palette-white);
+	--ink-on-badge: var(--palette-white);
+	--ink-accent: var(--palette-orange);
+	--ink-on-accent: var(--palette-black);
+
+	--border-subtle: rgb(255 255 255 / 0.16);
+	--border-strong: rgb(255 255 255 / 0.28);
+	--border-tone: rgb(242 100 25 / 0.65);
+
+	--accent-solid: var(--palette-orange);
+	--accent-ring: var(--palette-orange);
+
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-page: var(--surface-page);
+	--color-panel: var(--surface-panel);
+	--color-editor: var(--surface-editor);
+	--color-header: var(--surface-header);
+	--color-subtle: var(--surface-subtle);
+	--color-tone: var(--surface-tone);
+	--color-tone-slot: var(--surface-tone-slot);
+	--color-badge: var(--surface-badge);
+	--color-accent-soft: var(--surface-accent-soft);
+
+	--color-ink: var(--ink-primary);
+	--color-ink-secondary: var(--ink-secondary);
+	--color-ink-muted: var(--ink-muted);
+	--color-brand: var(--ink-brand);
+	--color-on-badge: var(--ink-on-badge);
+	--color-accent-ink: var(--ink-accent);
+	--color-on-accent: var(--ink-on-accent);
+
+	--color-line: var(--border-subtle);
+	--color-line-strong: var(--border-strong);
+	--color-line-tone: var(--border-tone);
+
+	--color-accent: var(--accent-solid);
+	--color-accent-ring: var(--accent-ring);
+}
+
+html,
+body,
+#root {
+	min-height: 100%;
+}
+
+body {
+	margin: 0;
+	background-color: var(--surface-page);
+	color: var(--ink-primary);
+	font-family:
+		ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+		Roboto, "Helvetica Neue", Arial, sans-serif;
+	-webkit-font-smoothing: antialiased;
+}
+
+.tiptap-copy-editor {
+	scrollbar-width: thin;
+	scrollbar-color: var(--border-strong) transparent;
+}
+
+.tiptap-copy-editor::-webkit-scrollbar {
+	width: 8px;
+}
+
+.tiptap-copy-editor::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.tiptap-copy-editor::-webkit-scrollbar-thumb {
+	background-color: var(--border-strong);
+	border-radius: 9999px;
+}
+
+.tiptap-copy-editor::-webkit-scrollbar-thumb:hover {
+	background-color: var(--accent-solid);
+}
+
+.tiptap-copy-editor .ProseMirror {
+	min-height: 100%;
+	outline: none;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.tiptap-copy-editor .ProseMirror p {
+	margin: 0 0 0.875rem 0;
+}
+
+.tiptap-copy-editor .ProseMirror p:last-child {
+	margin-bottom: 0;
+}
