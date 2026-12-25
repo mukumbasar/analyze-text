@@ -1,5 +1,9 @@
 export type ThemeMode = "light" | "dark";
 
+export const UI_LANGUAGES = ["en", "tr"] as const;
+
+export type UiLanguage = (typeof UI_LANGUAGES)[number];
+
 export const TARGET_TONE_PROFILES = [
 	"Casual",
 	"Corporate",
@@ -10,13 +14,19 @@ export const TARGET_TONE_PROFILES = [
 export type TargetToneProfile = (typeof TARGET_TONE_PROFILES)[number];
 
 export const DEFAULT_THEME: ThemeMode = "light";
+export const DEFAULT_UI_LANGUAGE: UiLanguage = "en";
 export const DEFAULT_TARGET_TONE: TargetToneProfile = "Casual";
 
-const THEME_STORAGE_KEY = "analyze-text:theme";
-const TARGET_TONE_STORAGE_KEY = "analyze-text:target-tone";
+export const THEME_STORAGE_KEY = "analyze-text:theme";
+export const UI_LANGUAGE_STORAGE_KEY = "analyze-text:ui-language";
+export const TARGET_TONE_STORAGE_KEY = "analyze-text:target-tone";
 
 function isThemeMode(value: string): value is ThemeMode {
 	return value === "light" || value === "dark";
+}
+
+function isUiLanguage(value: string): value is UiLanguage {
+	return value === "en" || value === "tr";
 }
 
 function isTargetToneProfile(value: string): value is TargetToneProfile {
@@ -55,6 +65,18 @@ export function loadThemePreference(): ThemeMode {
 
 export function saveThemePreference(theme: ThemeMode): void {
 	safeSetStorageItem(THEME_STORAGE_KEY, theme);
+}
+
+export function loadUiLanguagePreference(): UiLanguage {
+	const stored = safeGetStorageItem(UI_LANGUAGE_STORAGE_KEY);
+	if (stored !== null && isUiLanguage(stored)) {
+		return stored;
+	}
+	return DEFAULT_UI_LANGUAGE;
+}
+
+export function saveUiLanguagePreference(language: UiLanguage): void {
+	safeSetStorageItem(UI_LANGUAGE_STORAGE_KEY, language);
 }
 
 export function loadTargetTonePreference(): TargetToneProfile {

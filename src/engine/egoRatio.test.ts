@@ -88,6 +88,13 @@ describe("analyzeEgoRatio", () => {
 		expect(balanced.senderCount).toBe(2);
 		expect(balanced.readerCount).toBe(2);
 		expect(balanced.statDisplay).toBe("2:2 I/We:You");
+
+		// Slash-separated single-letter acronyms (I/O, U/I) must not count as sender pronoun "I"
+		const techAcronym = analyzeEgoRatio(
+			"Vacuum workers throttle I/O bandwidth at 200 MB/s while keeping U/I latency low.",
+		);
+		expect(techAcronym.verdict).toBe("No pronouns");
+		expect(techAcronym.senderCount).toBe(0);
 	});
 
 	it("weights opening 3 sentences more heavily than later body sentences", () => {

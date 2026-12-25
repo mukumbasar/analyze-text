@@ -23,13 +23,22 @@ const WORD_TOKEN_REGEX =
 
 const TURKISH_EXCLUSIVE_CHARS_REGEX = /[ğĞşŞıİ]/gu;
 const TURKISH_SECONDARY_CHARS_REGEX = /[çÇöÖüÜ]/gu;
+/**
+ * Linear-time morphological tie-breaker for short diacritic-free Turkish verb
+ * forms (e.g., `yapabilirim`, `bekleniyor`, `verildi`, `silindi`).
+ */
+const TURKISH_VERB_MARKER_REGEX =
+	/^(?:\p{L}{2,}[ae]bilir(?:im|sin|iz|siniz|ler)?|\p{L}{2,}[ıiuü]yor(?:um|sun|uz|sunuz|lar|du|sa)?|\p{L}{2,}(?:il|in|len|lan)(?:di|dı|ecek|acak|mekte|makta|meli|malı))$/u;
 
 const TURKISH_STOPWORDS: ReadonlySet<string> = new Set([
 	"ama",
 	"ancak",
+	"belki",
 	"ben",
+	"bence",
 	"benim",
 	"bir",
+	"biraz",
 	"biz",
 	"bizim",
 	"bizler",
@@ -51,6 +60,7 @@ const TURKISH_STOPWORDS: ReadonlySet<string> = new Set([
 	"degil",
 	"değil",
 	"fakat",
+	"galiba",
 	"gibi",
 	"hem",
 	"her",
@@ -96,13 +106,26 @@ const TURKISH_STOPWORDS: ReadonlySet<string> = new Set([
 	"kendinizin",
 	"mi",
 	"mı",
+	"misin",
+	"mısın",
+	"misiniz",
+	"mısınız",
+	"miyim",
+	"mıyım",
+	"miyiz",
+	"mıyız",
 	"mu",
+	"muhtemelen",
 	"mü",
 	"nasil",
 	"nasıl",
 	"neden",
+	"nispeten",
+	"olabilir",
 	"olan",
 	"olarak",
+	"sadece",
+	"sanki",
 	"sen",
 	"senin",
 	"simdi",
@@ -117,6 +140,7 @@ const TURKISH_STOPWORDS: ReadonlySet<string> = new Set([
 	"sizlerin",
 	"soyle",
 	"şöyle",
+	"tahminimce",
 	"var",
 	"ve",
 	"veya",
@@ -275,7 +299,10 @@ export function detectLanguage(text: string): SupportedLanguage {
 		const trLower = token.text.toLocaleLowerCase("tr");
 		const enLower = token.text.toLowerCase();
 
-		if (TURKISH_STOPWORDS.has(trLower)) {
+		if (
+			TURKISH_STOPWORDS.has(trLower) ||
+			TURKISH_VERB_MARKER_REGEX.test(trLower)
+		) {
 			trScore += 2;
 		}
 		if (ENGLISH_STOPWORDS.has(enLower)) {

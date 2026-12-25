@@ -237,11 +237,49 @@ function classifyEnglishWord(normalized: string): {
 	return null;
 }
 
+const SINGLE_LETTER_AFTER_SLASH_REGEX = /^[\p{L}](?![\p{L}\p{N}])/u;
+const SINGLE_LETTER_BEFORE_SLASH_REGEX = /(?<![\p{L}\p{N}])[\p{L}]$/u;
+
+/**
+ * Ignores single-letter `"I"` when embedded in slash-separated technical
+ * acronyms such as `I/O`, `I/F`, `A/I`, or `U/I`, while still matching
+ * genuine pronoun pairs like `I/we` or `I/you`.
+ */
+function isSlashAcronymSingleI(
+	fullText: string,
+	tokenStart: number,
+	tokenEnd: number,
+): boolean {
+	if (
+		fullText[tokenEnd] === "/" &&
+		SINGLE_LETTER_AFTER_SLASH_REGEX.test(fullText.slice(tokenEnd + 1))
+	) {
+		return true;
+	}
+	if (
+		tokenStart > 0 &&
+		fullText[tokenStart - 1] === "/" &&
+		SINGLE_LETTER_BEFORE_SLASH_REGEX.test(fullText.slice(0, tokenStart - 1))
+	) {
+		return true;
+	}
+	return false;
+}
+
 function classifyEnglishToken(
 	tokenText: string,
 	tokenStart: number,
+	fullText: string,
 ): TokenClassification | null {
-	const directMatch = classifyEnglishWord(normalizeCase(tokenText, "en"));
+	const normalized = normalizeCase(tokenText, "en");
+	if (
+		normalized === "i" &&
+		isSlashAcronymSingleI(fullText, tokenStart, tokenStart + tokenText.length)
+	) {
+		return null;
+	}
+
+	const directMatch = classifyEnglishWord(normalized);
 	if (directMatch !== null) {
 		return {
 			role: directMatch.role,
@@ -437,7 +475,7 @@ export function analyzeEgoRatio(
 		const hit =
 			language === "tr"
 				? classifyTurkishToken(token.text, token.start)
-				: classifyEnglishToken(token.text, token.start);
+				: classifyEnglishToken(token.text, token.start, text);
 
 		if (hit === null) {
 			continue;

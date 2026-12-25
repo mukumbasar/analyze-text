@@ -7,6 +7,7 @@ Real-time copywriting and tone diagnostics web app supporting **English (`en`)**
 - **Git:** NEVER run `git commit`, `git push`, `git amend`, `git reset`, or stage files. Read-only commands (`git status`, `git diff`, `git log`) are allowed. The human handles all commits.
 - **Dependencies:** NEVER install, update, or remove packages (`npm install`, `pnpm`, `yarn`, `brew`, etc.). Only use the packages listed below. If another library is better suited, stop, propose it, and wait for the human to install it and confirm.
 - **No One-Shotting (User-Guided):** Use `docs/ROADMAP.md` (and any matching `.agents/skills/step-*/SKILL.md` guide) as the feature and implementation reference, but only execute the specific roadmap step or ad-hoc task explicitly requested by the user. Never one-shot the entire roadmap, combine multiple unrequested steps, or pre-build future logic/UI. Stop after completing the requested task and wait for the user's next instruction.
+- **Roadmap Checkboxes:** NEVER tick or mark a `docs/ROADMAP.md` item as complete (`- [x]`). Updating roadmap completion status is strictly a human responsibility and out of bounds for the agent.
 - **Minimal Scope:** Only create or modify files required for the requested task. Do not touch unrelated files or refactor outside the current scope.
 
 ## Security & Privacy
@@ -20,7 +21,7 @@ Real-time copywriting and tone diagnostics web app supporting **English (`en`)**
 - **Runtime & UI:** `react` (`^19.3.1`), `react-dom` (`^19.3.1`), `typescript` (`~7.0.2`, strict mode via `tsconfig.app.json`)
 - **Rich Text Editor:** `@tiptap/core` (`^3.35.0`), `@tiptap/react` (`^3.35.0`), `@tiptap/pm` (`^3.35.0`), `@tiptap/starter-kit` (`^3.35.0`)
 - **State Management:** `zustand` (`^5.1.0`)
-- **Client-Side ML:** `@huggingface/transformers` (`^4.3.2`)
+- **Client-Side ML:** `@huggingface/transformers` (`^4.3.2`, running `onnx-community/multilingual-MiniLMv2-L6-mnli-xnli-ONNX`)
 - **Styling:** `tailwindcss` (`^4.3.5`), `@tailwindcss/vite` (`^4.3.5`, entry at `src/index.css`)
 - **Build, Test & Lint:** `vite` (`^8.3.6`), `@vitejs/plugin-react` (`^6.1.2`), `vitest` (`^5.1.1`), `@testing-library/react` (`^16.3.3`), `@testing-library/dom` (`^10.4.2`), `@testing-library/jest-dom` (`^8.0.0`), `@testing-library/user-event` (`^14.6.15`), `jsdom` (`^31.0.1`), `@biomejs/biome` (`^2.6.8`)
 

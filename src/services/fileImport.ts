@@ -3,7 +3,11 @@ import type { JSONContent } from "@tiptap/core";
 export const MAX_IMPORT_FILE_SIZE_BYTES = 500 * 1024;
 export const ALLOWED_IMPORT_EXTENSIONS = [".txt", ".md"] as const;
 
-export type FileValidationResult = { ok: true } | { ok: false; error: string };
+export type FileValidationErrorCode = "unsupported-type" | "file-too-large";
+
+export type FileValidationResult =
+	| { ok: true }
+	| { ok: false; code: FileValidationErrorCode; error: string };
 
 export function validateImportFile(
 	file: Pick<File, "name" | "size">,
@@ -16,6 +20,7 @@ export function validateImportFile(
 	if (!hasAllowedExtension) {
 		return {
 			ok: false,
+			code: "unsupported-type",
 			error: "Unsupported file type. Please drop a .txt or .md file.",
 		};
 	}
@@ -23,6 +28,7 @@ export function validateImportFile(
 	if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
 		return {
 			ok: false,
+			code: "file-too-large",
 			error: "File exceeds the 500 KB limit. Please choose a smaller file.",
 		};
 	}
